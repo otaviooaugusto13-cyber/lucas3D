@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lucas 3D · Action figures e bonecos 3D sob encomenda</title>
+<meta name="description" content="Impressão 3D artesanal de bonecos e action figures sob encomenda. Monte seu orçamento, acompanhe o ticket e pague em até 3x sem juros.">
+<meta name="theme-color" content="#09090d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101016'/%3E%3Cpath d='M32 10 52 21v22L32 54 12 43V21z' fill='none' stroke='%23ffa62b' stroke-width='4'/%3E%3Cpath d='M32 10v22m0 0 20-11M32 32 12 21' stroke='%237c4dff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="cfgAviso" class="aviso-cfg" hidden>⚙️ Firebase ainda não configurado — preencha o <code>firebaseConfig</code> em <code>firebase.js</code> para ativar orçamento, portfólio, ticket e chat.</div>
+
+<!-- NAVBAR -->
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a href="#topo" class="logo" aria-label="Lucas 3D">
+      <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z" fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 3v17m0 0 15-8.5M20 20 5 11.5" stroke="url(#lg)" stroke-width="2" fill="none"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffa62b"/><stop offset="1" stop-color="#9b7bff"/></linearGradient></defs></svg>
+      <span>Lucas<b>3D</b></span>
+    </a>
+    <nav class="links" aria-label="Principal">
+      <a href="#portfolio">Portfólio</a>
+      <a href="#acabamentos">Acabamentos</a>
+      <a href="#orcamento">Orçamento</a>
+      <a href="#rastrear">Rastrear Ticket</a>
+    </nav>
+    <div class="nav-act">
+      <button class="btn-chat" id="navChat" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+        <span>Chat</span>
+      </button>
+      <a class="adm-link" href="admin.html" title="Área do administrador" aria-label="Área do administrador">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>ADM</span>
+      </a>
+      <button class="burger" id="burger" aria-label="Abrir menu" type="button"><i></i><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<main id="topo">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-txt">
+      <span class="eyebrow"><i></i> Impressão 3D artesanal · sob encomenda</span>
+      <h1>Seu herói favorito, <em>materializado</em> em 3D.</h1>
+      <p class="lead">Bonecos e action figures impressos, lixados e pintados à mão pelo Lucas. Você escolhe tamanho, cor e acabamento — e acompanha cada etapa pelo seu ticket.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#orcamento">Montar Orçamento</a>
+        <a class="btn ghost" href="#portfolio">Ver Trabalhos</a>
+      </div>
+      <dl class="live">
+        <div><dt><i class="dot"></i> Na fila agora</dt><dd id="stFila">—</dd></div>
+        <div><dt>Espera estimada</dt><dd id="stEspera">—</dd></div>
+        <div><dt>Prazo por peça</dt><dd id="stDias">—</dd></div>
+      </dl>
+    </div>
+    <aside class="destaque glass" id="destaque" aria-label="Peça em destaque"></aside>
+  </div>
+</section>
+
+<!-- PORTFÓLIO -->
+<section id="portfolio" class="sec">
+  <div class="wrap">
+    <div class="sec-head"><span class="kicker">Portfólio</span><h2>Peças que saíram da mesa do Lucas</h2></div>
+    <div class="filtros" id="filtros" role="tablist">
+      <button class="chip on" data-f="todos">Todos</button>
+      <button class="chip" data-f="pintado">Pintados à Mão</button>
+      <button class="chip" data-f="crua">Impressão Crua</button>
+      <button class="chip" data-f="games">Games &amp; Animes</button>
+      <button class="chip" data-f="video">▶ Com Vídeo</button>
+    </div>
+    <div id="galeria" class="galeria"><p class="vazio">Carregando portfólio…</p></div>
+  </div>
+</section>
+
+<!-- ACABAMENTOS + COMO FUNCIONA -->
+<section id="acabamentos" class="sec alt">
+  <div class="wrap">
+    <div class="sec-head"><span class="kicker">Acabamentos</span><h2>Do “cru” à peça de vitrine</h2><p>Cada nível adiciona uma etapa de trabalho manual. Combine do seu jeito no orçamento.</p></div>
+    <div class="acab">
+      <article class="glass nivel"><span class="n">01</span><h3>Impressão Padrão</h3><p>Camadas visíveis, ótimo custo-benefício. Ideal para peças grandes, protótipos e quem curte o visual “cru” de impressão 3D.</p><i class="bar" style="--w:25%"></i></article>
+      <article class="glass nivel"><span class="n">02</span><h3>Alta Definição</h3><p>Camadas mais finas para valorizar rostos, armaduras, cabelos e texturas pequenas.</p><i class="bar" style="--w:50%"></i></article>
+      <article class="glass nivel"><span class="n">03</span><h3>Lixamento &amp; Primer</h3><p>Linhas de camada suavizadas à mão e superfície selada com primer — a base perfeita para pintura.</p><i class="bar" style="--w:75%"></i></article>
+      <article class="glass nivel top"><span class="n">04</span><h3>Pintura Artística</h3><p>Pintada à mão, com sombreamento e detalhes. A peça fica pronta para a estante de colecionador.</p><i class="bar" style="--w:100%"></i></article>
+    </div>
+
+    <div class="sec-head" style="margin-top:72px"><span class="kicker">Como funciona</span><h2>Encomendar é simples</h2></div>
+    <ol class="passos">
+      <li class="glass"><b>1</b><h3>Envie referências</h3><p>Monte o orçamento e anexe fotos do personagem que você quer.</p></li>
+      <li class="glass"><b>2</b><h3>Receba o ticket</h3><p>Você recebe um código <code>#TK-0000</code> com resumo e previsão de entrega.</p></li>
+      <li class="glass"><b>3</b><h3>Acompanhe a fila</h3><p>Veja em tempo real: Na Fila → Imprimindo → Lixando → Pintando → Pronto.</p></li>
+      <li class="glass"><b>4</b><h3>Pague em até 3x sem juros</h3><p>Na maquininha, combinando direto com o Lucas.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ORÇAMENTO -->
+<section id="orcamento" class="sec">
+  <div class="wrap">
+    <div class="sec-head"><span class="kicker">Orçamento</span><h2>Monte sua peça e veja o valor na hora</h2><p>Valores atualizados pelo Lucas. Selecione cada item — o resumo ao lado acompanha.</p></div>
+    <div class="calc">
+      <div class="calc-main">
+        <div id="grupos"></div>
+
+        <section class="grupo">
+          <h3><span class="n">6</span>Fotos de referência</h3>
+          <label class="drop" id="drop" for="refs" tabindex="0">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <b>Arraste as fotos aqui</b><span>ou clique para escolher · até 6 imagens</span>
+            <input id="refs" type="file" accept="image/*" multiple hidden>
+          </label>
+          <div id="prev" class="prev"></div>
+        </section>
+
+        <section class="grupo" id="dadosCliente">
+          <h3><span class="n">7</span>Seus dados</h3>
+          <div class="campos">
+            <label>Nome<input id="nome" autocomplete="name" maxlength="80" placeholder="Como você se chama?"></label>
+            <label>WhatsApp<input id="fone" type="tel" autocomplete="tel" maxlength="30" placeholder="(19) 99999-9999"></label>
+            <label class="full">Observações<textarea id="obs" rows="3" maxlength="1000" placeholder="Personagem, pose, cores, prazo desejado…"></textarea></label>
+          </div>
+        </section>
+      </div>
+
+      <aside class="resumo glass" id="resumo">
+        <button class="resumo-head" id="resumoToggle" type="button" aria-expanded="false">
+          <span>Resumo do pedido</span><strong id="totalMini">R$ 0,00</strong>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+        <div class="resumo-body">
+          <ul id="resumoLista" class="rlist"></ul>
+          <div class="rtotal"><span>Total</span><strong id="total">R$ 0,00</strong></div>
+          <p class="parc" id="parc"></p>
+        </div>
+        <button class="btn full" id="enviar" type="button">Confirmar pedido</button>
+        <small class="nota">Você recebe um ticket e o Lucas confirma os detalhes pelo WhatsApp.</small>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- RASTREAR -->
+<section id="rastrear" class="sec alt">
+  <div class="wrap narrow">
+    <div class="sec-head"><span class="kicker">Rastrear Ticket</span><h2>Onde está o meu pedido?</h2></div>
+    <form id="tkForm" class="tk-form glass">
+      <input id="tk" placeholder="Ex.: TK-0012" autocomplete="off" aria-label="Número do ticket">
+      <button class="btn">Consultar</button>
+    </form>
+    <div id="tkRecente" class="tk-rec"></div>
+    <div id="tkOut" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span class="logo-txt">Lucas<b>3D</b> · impressão 3D artesanal</span>
+    <span>Pagamento em até 3x sem juros na maquininha</span>
+    <a href="admin.html">Acesso ADM</a>
+  </div>
+</footer>
+
+<!-- LIGHTBOX -->
+<dialog id="lb" class="modal lb">
+  <button class="x" data-close aria-label="Fechar">×</button>
+  <div id="lbBody"></div>
+</dialog>
+
+<!-- TICKET CRIADO -->
+<dialog id="tkModal" class="modal">
+  <button class="x" data-close aria-label="Fechar">×</button>
+  <div id="tkModalBody"></div>
+</dialog>
+
+<!-- CHAT -->
+<div id="chat">
+  <button id="chatFab" type="button" aria-label="Abrir chat">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+    <span class="badge" id="chatBadge" hidden>0</span>
+  </button>
+  <section id="chatPanel" class="glass" hidden aria-label="Chat">
+    <header><button id="chatBack" type="button" aria-label="Voltar" hidden>‹</button><b>Fale com o Lucas</b><button id="chatClose" type="button" aria-label="Fechar">×</button></header>
+    <div id="chatMenu" class="chat-menu">
+      <p>Como você prefere conversar?</p>
+      <button type="button" id="optSite" class="chat-opt"><b>💬 Chat direto no site</b><small>Mensagens em tempo real, ficam salvas aqui.</small></button>
+      <a id="optWa" class="chat-opt" target="_blank" rel="noopener"><b>🟢 Falar no WhatsApp</b><small>Abre o WhatsApp do Lucas.</small></a>
+    </div>
+    <form id="chatForm" class="chat-form" hidden>
+      <label>Seu nome<input id="cfNome" maxlength="80" required></label>
+      <label>Ticket (opcional)<input id="cfTicket" placeholder="TK-0001" maxlength="12"></label>
+      <button class="btn full">Iniciar conversa</button>
+    </form>
+    <div id="chatConv" class="chat-conv" hidden>
+      <div id="chatMsgs" class="msgs"></div>
+      <form id="chatSend"><input id="chatTxt" maxlength="1000" placeholder="Escreva sua mensagem…" autocomplete="off"><button class="btn" aria-label="Enviar">➤</button></form>
+    </div>
+  </section>
+</div>
+
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
