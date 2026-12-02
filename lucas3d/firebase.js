@@ -1,12 +1,17 @@
 // Lucas 3D — configuração do Firebase + utilitários compartilhados (site e painel ADM)
-// 1) Cole o firebaseConfig abaixo (Console Firebase > Configurações do projeto > Seus apps > Web)
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 export const firebaseConfig = {
-  apiKey: "", authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: ""
+  apiKey: "AIzaSyDtLubEfVHVtM6DGl9cQk3YzWrjuBqsTgQ",
+  authDomain: "lucas3d-b8a57.firebaseapp.com",
+  projectId: "lucas3d-b8a57",
+  storageBucket: "lucas3d-b8a57.firebasestorage.app",
+  messagingSenderId: "245409660424",
+  appId: "1:245409660424:web:c8766855c945496a7b1bbd",
+  measurementId: "G-43P1TW4161"
 };
 
 // 2) WhatsApp do Lucas (DDI+DDD+número, só dígitos). Também pode ser trocado no painel (Preços e Prazos).
@@ -38,7 +43,7 @@ export const CATS = { pintado: "Pintados à Mão", crua: "Impressão Crua", game
 
 // ---------- Utilitários ----------
 export const brl = n => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[c]));
 export const ytId = u => (String(u || "").match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
 export const dataBR = t => (t && t.toDate ? t.toDate().toLocaleDateString("pt-BR") : "—");
 export const dataHoraBR = t => (t && t.toDate ? t.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
