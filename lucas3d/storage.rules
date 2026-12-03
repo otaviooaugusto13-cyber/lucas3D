@@ -1,0 +1,55 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Consultam o Firestore (coleção admins). Ao publicar pelo Firebase CLI/Console o Google pede
+    // para conceder a permissão de acesso cruzado entre Storage e Firestore — aceite.
+    function staff() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.ativo == true;
+    }
+    function master() {
+      return staff() && firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.nivel == 'master';
+    }
+    // foto comum (sem SVG, que pode carregar script)
+    function foto(maxMB) {
+      return request.resource.size < maxMB * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif|heic|heif|avif)');
+    }
+
+    // Fotos de referência dos clientes: qualquer visitante ENVIA (< 8 MB), só a equipe LÊ.
+    match /referencias/{pedido}/{arquivo} {
+      allow create: if foto(8);
+      allow read, delete: if staff();
+    }
+
+    // Comprovantes Pix: visitante ENVIA (imagem ou PDF < 8 MB) para um ticket que existe; só a equipe LÊ.
+    match /comprovantes/{ticket}/{arquivo} {
+      allow create: if firestore.exists(/databases/(default)/documents/tickets_publicos/$(ticket))
+                    && (foto(8) || (request.resource.size < 8 * 1024 * 1024
+                                    && request.resource.contentType == 'application/pdf'));
+      allow read: if staff();
+      allow delete: if master();
+    }
+
+    // Diário de produção: leitura pública, envio pela equipe.
+    match /progresso/{ticket}/{arquivo} {
+      allow read: if true;
+      allow create: if staff() && foto(10);
+      allow delete: if staff();
+    }
+
+    // Portfólio e catálogo: leitura pública, escrita só do Admin Master.
+    match /portfolio/{arquivo} {
+      allow read: if true;
+      allow create, update: if master() && foto(10);
+      allow delete: if master();
+    }
+    match /catalogo/{arquivo} {
+      allow read: if true;
+      allow create, update: if master() && foto(10);
+      allow delete: if master();
+    }
+  }
+}
