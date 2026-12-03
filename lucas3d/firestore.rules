@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Funções ----------
+    function signed() { return request.auth != null; }
+    function adminDoc() { return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data; }
+    function isStaff() {
+      return signed()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && adminDoc().ativo == true;
+    }
+    function isMaster() { return isStaff() && adminDoc().nivel == 'master'; }
+    // Login provisório "admin/admin": só cria o 1º admin enquanto não for desativado no painel
+    function bootAberto() {
+      return !exists(/databases/$(database)/documents/config/seguranca)
+        || get(/databases/$(database)/documents/config/seguranca).data.get('bootstrapDesativado', false) != true;
+    }
+    function soMudou(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
+
+    // ---------- Equipe ----------
+    match /admins/{uid} {
+      allow get: if signed() && (request.auth.uid == uid || isMaster());
+      allow list: if isMaster();
+      allow create: if isMaster()
+        || (signed() && request.auth.uid == uid
+            && request.auth.token.email == 'admin@studio3d.app'   // = BOOT_EMAIL de firebase.js
+            && bootAberto()
+            && request.resource.data.nivel == 'master'
+            && request.resource.data.bootstrap == true);
+      allow update, delete: if isMaster();
+    }
+
+    // ---------- Vitrine pública (só Admin Master altera) ----------
+    // "opcoes" e "config" são PÚBLICOS: nunca guarde custos ou estoque neles.
+    match /opcoes/{id} {
+      allow read: if true;
+      allow write: if isMaster();
+      // Produção só pode pausar/liberar uma cor (efeito da baixa de estoque)
+      allow update: if isStaff() && soMudou(['semEstoque']) && request.resource.data.semEstoque is bool;
+    }
+    match /config/{id}    { allow read: if true; allow write: if isMaster(); }
+    match /portfolio/{id} { allow read: if true; allow write: if isMaster(); }
+    match /catalogo/{id}  { allow read: if true; allow write: if isMaster(); }
+
+    // ---------- Estoque de filamentos: PRIVADO ----------
+    match /estoque/{id} {
+      allow read: if isStaff();
+      allow create, delete: if isMaster();
+      allow update: if isMaster()
+        || (isStaff() && soMudou(['gramas', 'atualizadoEm'])
+            && request.resource.data.gramas is number && request.resource.data.gramas >= 0);
+    }
+
+    // ---------- Contador do ticket: só pode avançar de 1 em 1 ----------
+    match /contadores/{id} {
+      allow read: if true;
+      allow create: if id == 'tickets' && request.resource.data.keys().hasOnly(['ultimo']) && request.resource.data.ultimo == 1;
+      allow update: if (id == 'tickets' && request.resource.data.keys().hasOnly(['ultimo'])
+                        && request.resource.data.ultimo == resource.data.ultimo + 1) || isMaster();
+    }
+
+    // ---------- Pedidos: PRIVADOS (telefone, fotos, valores, custos e lucro) ----------
+    match /pedidos/{id} {
+      allow create: if id.matches('[A-Za-z0-9]{20}') && validaPedido();
+      allow get, list, update: if isStaff();
+      allow delete: if isMaster();
+    }
+    // A lista de campos impede o visitante de gravar custos, estoque, "visto" etc.
+    function validaPedido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ticket','nome','fone','obs','referencias','specs','modelo','diasExtras','total','pagamento','producao','prazo','criadoEm','chatId'])
+        && d.keys().hasAll(['ticket','nome','fone','total','pagamento','producao','prazo','criadoEm'])
+        && d.ticket is string && d.ticket.matches('#TK-[0-9]{4,}')
+        && d.pagamento == 'Aguardando Pagamento'
+        && d.producao == 'Na Fila'
+        && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 80
+        && d.fone is string && d.fone.size() >= 8 && d.fone.size() <= 30
+        && (!('obs' in d) || (d.obs is string && d.obs.size() <= 1000))
+        && (!('referencias' in d) || (d.referencias is list && d.referencias.size() <= 6))
+        && (!('specs' in d) || (d.specs is map && d.specs.keys().hasOnly(['tamanho','filamento','qualidade','lixamento','pintura'])))
+        && (!('modelo' in d) || (d.modelo is map && d.modelo.keys().hasOnly(['id','nome','valor','diasExtras'])
+                                 && d.modelo.nome is string && d.modelo.nome.size() <= 80))
+        && (!('diasExtras' in d) || (d.diasExtras is int && d.diasExtras >= 0 && d.diasExtras <= 2000))
+        && d.total is number && d.total >= 0 && d.total <= 100000
+        && d.prazo is timestamp
+        && d.criadoEm == request.time;
+    }
+
+    // ---------- Espelho PÚBLICO do ticket: só ticket, producao, pagamento, prazo, criadoEm ----------
+    match /tickets_publicos/{t} {
+      allow read: if true;
+      allow create: if isStaff()
+        || (t.matches('TK-[0-9]{4,}')
+            && request.resource.data.keys().hasOnly(['ticket','producao','pagamento','prazo','criadoEm'])
+            && request.resource.data.ticket == '#' + t
+            && request.resource.data.producao == 'Na Fila'
+            && request.resource.data.pagamento == 'Aguardando Pagamento'
+            && request.resource.data.criadoEm == request.time);
+      allow update: if isStaff();
+      allow delete: if isMaster();
+
+      // Diário de produção: o cliente lê; só a equipe publica ou apaga
+      match /progresso/{p} {
+        allow read: if true;
+        allow create: if isStaff()
+          && request.resource.data.keys().hasOnly(['url','path','etapa','legenda','criadoEm'])
+          && request.resource.data.url is string
+          && request.resource.data.path.matches('progresso/' + t + '/[^/]+');
+        allow update, delete: if isStaff();
+      }
+    }
+
+    // ---------- Comprovantes Pix: visitante só ENVIA; só a equipe lê ----------
+    match /comprovantes/{id} {
+      allow create: if validaComprovante();
+      allow read: if isStaff();
+      allow update: if isStaff() && soMudou(['vistoEm']);
+      allow delete: if isMaster();
+    }
+    function validaComprovante() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ticket','path','nome','tipo','criadoEm'])
+        && d.keys().hasAll(['ticket','path','nome','tipo','criadoEm'])
+        && d.ticket is string && d.ticket.matches('#TK-[0-9]{4,}')
+        && exists(/databases/$(database)/documents/tickets_publicos/$(d.ticket.split('#')[1]))
+        && d.path is string && d.path.matches('comprovantes/' + d.ticket.split('#')[1] + '/[^/]+')
+        && d.nome is string && d.nome.size() <= 120
+        && d.tipo is string && d.tipo.matches('image/(jpeg|png|webp|heic|heif)|application/pdf')
+        && d.criadoEm == request.time;
+    }
+
+    // ---------- Chat: o id da conversa (UUID) funciona como "chave" do visitante ----------
+    function chatValido(d) {
+      return d.keys().hasOnly(['nome','ticket','ultimaMsg','ultimaEm','naoLidasAdmin','naoLidasCliente','criadoEm'])
+        && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 80
+        && d.ticket is string && d.ticket.size() <= 24
+        && d.ultimaMsg is string && d.ultimaMsg.size() <= 130
+        && d.ultimaEm is timestamp
+        && d.naoLidasAdmin is int && d.naoLidasAdmin >= 0 && d.naoLidasAdmin <= 100000
+        && d.naoLidasCliente is int && d.naoLidasCliente >= 0 && d.naoLidasCliente <= 100000;
+    }
+    match /chats/{chatId} {
+      allow get: if true;              // visitante precisa do id exato; sem listagem pública
+      allow list: if isStaff();
+      allow create: if chatId.matches('[A-Za-z0-9-]{20,40}')
+                    && chatValido(request.resource.data)
+                    && request.resource.data.naoLidasAdmin == 0
+                    && request.resource.data.naoLidasCliente == 0
+                    && request.resource.data.criadoEm == request.time;
+      allow update: if isStaff()
+                    || (soMudou(['nome','ticket','ultimaMsg','ultimaEm','naoLidasAdmin','naoLidasCliente'])
+                        && chatValido(request.resource.data));
+      allow delete: if isMaster();
+
+      match /mensagens/{m} {
+        allow read: if true;           // só alcançável sabendo o id da conversa
+        allow create: if isStaff()
+          || (exists(/databases/$(database)/documents/chats/$(chatId))
+              && request.resource.data.keys().hasOnly(['de','texto','em'])
+              && request.resource.data.de == 'cliente'
+              && request.resource.data.texto is string
+              && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1000
+              && request.resource.data.em == request.time);
+        allow update, delete: if isMaster();
+      }
+    }
+  }
+}
